@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Light of Merrow — a point-and-click adventure</title>
+<style>
+  :root {
+    --ink: #e8e0c8; --dim: #9a8f74; --gold: #f2b544; --panel: #141021;
+    --panel2: #1d1830; --line: #3a3157; --danger: #e05d4d; --ok: #7fc97f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07060d;
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink); }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  /* ---------- top bar ---------- */
+  #topbar { display: flex; align-items: center; gap: 14px; padding: 8px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); font-size: 15px; }
+  #topbar .clock { font-size: 19px; letter-spacing: 1px; color: var(--gold); }
+  #topbar .clock.late { color: var(--danger); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #objective { flex: 1; color: var(--dim); font-style: italic; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  #objective b { color: var(--ink); font-style: normal; }
+  .tbtn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer; font-family: inherit; font-size: 14px; }
+  .tbtn:hover { border-color: var(--gold); color: var(--gold); }
+  .tbtn:disabled { opacity: .4; cursor: default; }
+  /* ---------- scene ---------- */
+  #stage { position: relative; flex: 1; min-height: 0; background: #0a0916; }
+  #scene { position: absolute; inset: 0; }
+  #scene svg { width: 100%; height: 100%; display: block; }
+  #sceneName { position: absolute; left: 14px; top: 10px; font-size: 22px;
+    text-shadow: 0 2px 8px #000; pointer-events: none; }
+  #sceneName small { display: block; font-size: 13px; color: var(--dim); font-style: italic; }
+  .hotspot { position: absolute; transform: translate(-50%, -50%); background: transparent;
+    border: 2px dashed transparent; border-radius: 10px; cursor: pointer; padding: 0; }
+  .hotspot:hover, .hotspot:focus-visible { border-color: var(--gold); background: rgba(242,181,68,.12); outline: none; }
+  .hotspot .tag { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+    background: #000c; color: var(--ink); font-size: 13px; padding: 2px 8px; border-radius: 4px;
+    white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .hotspot:hover .tag, .hotspot:focus-visible .tag { opacity: 1; }
+  body.show-hotspots .hotspot { border-color: rgba(242,181,68,.55); }
+  body.show-hotspots .hotspot .tag { opacity: 1; }
+  #exits { position: absolute; right: 12px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #exits button { background: #000a; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; cursor: pointer; font-family: inherit; font-size: 14px; text-align: left; }
+  #exits button:hover { border-color: var(--gold); color: var(--gold); }
+  /* ---------- narrator / dialog ---------- */
+  #narrator { background: var(--panel); border-top: 1px solid var(--line);
+    padding: 10px 16px; min-height: 58px; font-size: 16px; line-height: 1.45; }
+  #narrator .who { color: var(--gold); font-weight: bold; }
+  #dialog { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    width: min(680px, 92%); background: var(--panel2); border: 1px solid var(--gold);
+    border-radius: 10px; padding: 14px 18px; box-shadow: 0 10px 40px #000c; z-index: 5; }
+  #dialog.hidden { display: none; }
+  #dialog .who { color: var(--gold); font-size: 15px; margin-bottom: 4px; }
+  #dialog .line { font-size: 17px; line-height: 1.5; margin-bottom: 10px; }
+  #dialog .choices { display: flex; flex-direction: column; gap: 6px; }
+  #dialog .choices button { background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 15px; text-align: left; }
+  #dialog .choices button:hover { border-color: var(--gold); }
+  /* ---------- inventory ---------- */
+  #inventory { display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: var(--panel); border-top: 1px solid var(--line); min-height: 64px; }
+  #inventory .label { color: var(--dim); font-size: 13px; font-style: italic; margin-right: 4px; }
+  .inv { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 64px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 5px 6px 3px; cursor: pointer; font-family: inherit; color: var(--ink); }
+  .inv .ic { font-size: 22px; line-height: 1; }
+  .inv .nm { font-size: 11px; color: var(--dim); max-width: 70px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .inv:hover { border-color: var(--gold); }
+  .inv.selected { border-color: var(--gold); background: #3a2c10; box-shadow: 0 0 0 1px var(--gold); }
+  .inv.selected .nm { color: var(--gold); }
+  #invEmpty { color: var(--dim); font-style: italic; font-size: 14px; }
+  /* ---------- title / ending ---------- */
+  #overlay { position: absolute; inset: 0; background: rgba(4,3,10,.88); z-index: 10;
+    display: flex; align-items: center; justify-content: center; text-align: center; }
+  #overlay.hidden { display: none; }
+  #overlay .card { max-width: 640px; padding: 30px; }
+  #overlay h1 { font-size: 42px; margin: 0 0 6px; color: var(--gold); letter-spacing: 2px; }
+  #overlay h2 { font-size: 17px; font-weight: normal; color: var(--dim); margin: 0 0 18px; font-style: italic; }
+  #overlay p { font-size: 16px; line-height: 1.6; text-align: left; }
+  #overlay .stats { text-align: left; font-size: 15px; line-height: 1.8; color: var(--dim); }
+  #overlay .stats b { color: var(--ink); }
+  #overlay .big { display: block; margin: 22px auto 0; background: var(--gold); color: #171204;
+    border: none; border-radius: 8px; padding: 12px 30px; font-size: 18px; font-family: inherit;
+    cursor: pointer; font-weight: bold; }
+  #overlay .big:hover { filter: brightness(1.12); }
+  #overlay .ghost { display: block; margin: 12px auto 0; background: transparent; color: var(--dim);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 18px; font-size: 14px;
+    font-family: inherit; cursor: pointer; }
+  #toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%);
+    background: #000d; border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px;
+    font-size: 14px; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <span class="clock" id="clock" title="Time until dawn">🕛 12:00 AM</span>
+    <span id="objective"></span>
+    <button class="tbtn" id="btnHint" title="A hint, for 10 minutes of the night">💡 Hint (−10 min)</button>
+    <button class="tbtn" id="btnSpots" title="Reveal every clickable spot">👁 Spots</button>
+    <button class="tbtn" id="btnSave" title="Save the night so far">💾 Save</button>
+    <button class="tbtn" id="btnMenu" title="Back to the title screen">☰ Menu</button>
+  </div>
+  <div id="stage">
+    <div id="scene"></div>
+    <div id="sceneName"></div>
+    <div id="exits"></div>
+    <div id="toast"></div>
+    <div id="dialog" class="hidden"></div>
+    <div id="overlay"><div class="card" id="overlayCard"></div></div>
+  </div>
+  <div id="narrator"><span id="narrText">The night is cold, and the lamp is dark.</span></div>
+  <div id="inventory"><span class="label">Satchel:</span><span id="invEmpty">empty — click things in the world to pick them up</span><span id="invItems"></span></div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
