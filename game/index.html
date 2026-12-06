@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>THE LAST LIGHT OF MERROW — a point-and-click adventure</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #0c1020; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #wrap { width: min(1280px, 100vw); }
+  canvas { display: block; width: 100%; height: auto; background: #141a2e; }
+  #help { color: #8a93b8; font: 13px Georgia, serif; text-align: center; padding: 8px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="800"></canvas>
+  <div id="help">Click a glowing ring to walk there &middot; Click an item, then a lamp, to use it &middot; Arrow keys walk, Enter uses, 1&ndash;9 pick an item</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
